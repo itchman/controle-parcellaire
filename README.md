@@ -72,26 +72,46 @@ The sample data uses **Merchich / Nord Maroc (EPSG:26191)**, a metric projection
 
 ### Troubleshooting
 
-If you see a PROJ database warning on Windows (another PROJ installation, for example from PostgreSQL/PostGIS, is found first), point `PROJ_LIB` to your environment's own PROJ folder at the top of the script. This is already done in `controle_parcelles.py`; adjust the path to your machine.
+If you see a PROJ database warning on Windows (another PROJ installation, for example from PostgreSQL/PostGIS, is found first), the scripts already point `PROJ_LIB` and `PROJ_DATA` to the PROJ folder of the active Python environment, before `geopandas` is imported. No path needs to be adapted.
 
 ### Project structure
 
 ```
 controle_parcelles.py     # the four checks + CSV report
 carte_anomalies.py        # GeoPackage export for QGIS
+controle_postgis.py       # PostGIS version: load, run SQL checks, CSV report
+controle_postgis.sql      # the same five checks in spatial SQL
 parcelles_fictives/       # fictional sample shapefile
 carte_anomalies.png       # example map
 ```
 
+### PostGIS version
+
+The same five checks are also available as spatial SQL (`controle_postgis.sql`), which scales to much larger datasets thanks to spatial indexes. `controle_postgis.py` loads the shapefile into a `parcelles` table, runs the SQL file and writes `rapport_controle_postgis.csv`, with the same results as the pure Python version.
+
+Requirements: PostgreSQL with the PostGIS extension, and a database (here `parcellaire`) where `CREATE EXTENSION postgis;` has been run.
+
+```bash
+conda install -c conda-forge sqlalchemy geoalchemy2 psycopg2
+
+# Windows: set the password once as an environment variable (never in the code)
+setx PG_PASSWORD "your_password"
+# optional: PG_USER (default postgres), PG_HOST (localhost), PG_PORT (5432), PG_DB (parcellaire)
+
+python controle_postgis.py
+```
+
+Close and reopen your terminal or editor after `setx`, so the variable is visible. The script replaces the `parcelles` table at each run.
+
 ### Possible improvements
 
-- Read parcels directly from a PostGIS database
+- A command-line option to skip the reload when the table already exists
 - Configurable thresholds through a command-line interface
 - Detection of vertex-level errors (duplicate or spike points)
 
 ### License
 
-MIT (to be confirmed by the author).
+MIT
 
 ---
 
@@ -161,20 +181,40 @@ Les données d'exemple utilisent **Merchich / Nord Maroc (EPSG:26191)**, une pro
 
 ### Dépannage
 
-Si un avertissement sur la base de données PROJ apparaît sous Windows (une autre installation de PROJ, par exemple celle de PostgreSQL/PostGIS, est trouvée en premier), fais pointer `PROJ_LIB` vers le dossier PROJ de ton environnement en haut du script. C'est déjà prévu dans `controle_parcelles.py` ; adapte le chemin à ta machine.
+Si un avertissement sur la base de données PROJ apparaît sous Windows (une autre installation de PROJ, par exemple celle de PostgreSQL/PostGIS, est trouvée en premier), les scripts font déjà pointer `PROJ_LIB` et `PROJ_DATA` vers le dossier PROJ de l'environnement Python actif, avant l'import de `geopandas`. Aucun chemin n'est à adapter.
 
 ### Structure du projet
 
 ```
 controle_parcelles.py     # les quatre contrôles + rapport CSV
 carte_anomalies.py        # export GeoPackage pour QGIS
+controle_postgis.py       # version PostGIS : chargement, contrôles SQL, rapport CSV
+controle_postgis.sql      # les mêmes cinq contrôles en SQL spatial
 parcelles_fictives/       # shapefile d'exemple fictif
 carte_anomalies.png       # carte d'exemple
 ```
 
+### Version PostGIS
+
+Les cinq mêmes contrôles existent aussi en SQL spatial (`controle_postgis.sql`), ce qui passe bien mieux à l'échelle sur de gros volumes grâce aux index spatiaux. `controle_postgis.py` charge le shapefile dans une table `parcelles`, exécute le fichier SQL et écrit `rapport_controle_postgis.csv`, avec les mêmes résultats que la version Python seule.
+
+Prérequis : PostgreSQL avec l'extension PostGIS, et une base (ici `parcellaire`) dans laquelle `CREATE EXTENSION postgis;` a été exécuté.
+
+```bash
+conda install -c conda-forge sqlalchemy geoalchemy2 psycopg2
+
+# Windows : définir le mot de passe une fois comme variable d'environnement (jamais dans le code)
+setx PG_PASSWORD "ton_mot_de_passe"
+# facultatif : PG_USER (postgres par défaut), PG_HOST (localhost), PG_PORT (5432), PG_DB (parcellaire)
+
+python controle_postgis.py
+```
+
+Ferme et rouvre le terminal ou l'éditeur après `setx`, pour que la variable soit visible. Le script remplace la table `parcelles` à chaque exécution.
+
 ### Améliorations possibles
 
-- Lecture directe des parcelles depuis une base PostGIS
+- Une option en ligne de commande pour éviter le rechargement si la table existe déjà
 - Seuils configurables via une interface en ligne de commande
 - Détection d'erreurs au niveau des sommets (points dupliqués ou en pointe)
 
